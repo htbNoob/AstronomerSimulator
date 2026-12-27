@@ -1,5 +1,6 @@
 // Canvas plots: axes, points with error bars, lines, bands. Reads its colours from the current theme.
 import { css } from './core.js';
+import { fmtDate, fmtTime, tz } from '../core/astro.js';
 const nice = (a, b, n) => { const s = Math.abs(b - a) / n, p = 10 ** Math.floor(Math.log10(s)), f = s / p, d = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p, L = []; const lo = Math.min(a, b), hi = Math.max(a, b); for (let v = Math.ceil(lo / d - 1e-9) * d; v <= hi + d * 1e-6; v += d) L.push(Math.abs(v) < d * 1e-6 ? 0 : v); return [L, d]; };
 export const dec = d => Math.max(0, Math.min(6, -Math.floor(Math.log10(d) + 1e-9)));
 export const SER = ['--ink', '--ac', '--c2', '--c3', '--c4', '--c5'];
@@ -13,5 +14,9 @@ export function plot(cv, o) {
 }
 /* limits that ignore a few wild points */
 export function lims(v, k = 0.06, q = 0.005) { const s = Float64Array.from(v.filter(isFinite)).sort(); if (!s.length) return [0, 1]; const a = s[Math.floor(q * (s.length - 1))], b = s[Math.ceil((1 - q) * (s.length - 1))], d = (b - a || Math.abs(a) * 0.02 || 1) * k; return [a - d, b + d]; }
+/* limits that show every point, except for a few isolated ones far away from all others; m = model values that should fit in as well */
+export function full(v, k = 0.08, m = []) { const s = Float64Array.from(v.filter(isFinite)).sort(); let i = 0, j = s.length - 1; if (j < 0) return [0, 1]; const cut = Math.max(2, Math.floor(s.length * 0.004)); for (let a = Math.min(cut, j >> 2); a > 0; a--) if (s[a] - s[a - 1] > 0.6 * (s[j] - s[a])) { i = a; break; } for (let a = Math.min(cut, j >> 2); a > 0; a--) if (s[j - a + 1] - s[j - a] > 0.6 * (s[j - a] - s[i])) { j -= a; break; } let a = s[i], b = s[j]; const w = b - a || Math.abs(a) * 0.02 || 0.01, M = m.filter(isFinite); if (M.length) { a = Math.max(a - w, Math.min(a, ...M)); b = Math.min(b + w, Math.max(b, ...M)); } const d = (b - a || w) * k; return [a - d, b + d]; }
+/* time axis: ticks at full hours, or at midnight with the date */
+export function timeAx(cv, a, b, lon = 0) { const W = (cv?.clientWidth || 300) - 60, n = Math.max(2, W / 74), s = [5, 10, 15, 30, 60, 120, 180, 240, 360, 720, 1440, 2880, 5760, 10080, 20160, 43200, 86400, 172800].find(s => (b - a) * 1440 / s <= n) || 345600, o = tz(lon) / 24 - 0.5, st = s / 1440, L = []; for (let k = Math.ceil((a + o) / st - 1e-6); k * st - o <= b; k++) L.push(k * st - o); return { x: [a, b], xt: [L, st], xf: v => Math.abs(v + o - Math.round(v + o)) > 0.002 ? fmtTime(v, lon) : b - a < 0.9 ? '00:00' : fmtDate(Math.round(v + o) + 0.5).split(' ').slice(0, 2).join(' ') }; }
 /* drag or click on a plot in data coordinates */
 export function grab(cv, get, f) { if (!cv) return; let st = false; const go = (e, k) => { const M = get(); if (!M) return; const b = cv.getBoundingClientRect(); f(M.ix(e.clientX - b.left), M.iy(e.clientY - b.top), k, M, e); }; cv.style.touchAction = 'none'; cv.onpointerdown = e => { st = true; try { cv.setPointerCapture(e.pointerId); } catch { /* */ } go(e, 'down'); }; cv.onpointermove = e => go(e, st ? 'drag' : 'hover'); cv.onpointerup = e => { if (st) go(e, 'up'); st = false; }; cv.onpointerleave = e => { if (!st) go(e, 'leave'); }; }

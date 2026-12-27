@@ -9,6 +9,8 @@ import { t14 } from '../sim/lightcurves.js';
 import * as A from '../sim/analysis.js';
 import { G } from './state.js';
 export const sets = (tgt, prog) => G.s.data.filter(d => d.tgt === tgt && d.prog === prog && d.v.length);
+/* runs of one telescope and filter put together, the longest first: several allocations add up */
+export function merged(tgt, prog) { const by = new Map(); for (const d of sets(tgt, prog)) { const k = JSON.stringify(d.rig) + d.b; by.set(k, [...(by.get(k) || []), d]); } return [...by.values()].map(L => L.length === 1 ? L[0] : { ...L[0], v: L.flatMap(d => d.v).sort((a, b) => a.t - b.t) }).sort((a, b) => b.v.reduce((s, v) => s + v.n * v.x, 0) - a.v.reduce((s, v) => s + v.n * v.x, 0)); }
 const cache = new Map(); const memo = (k, f) => { let v = cache.get(k); if (v) { cache.delete(k); cache.set(k, v); return v; } v = f(); cache.set(k, v); if (cache.size > 40) cache.delete(cache.keys().next().value); return v; };
 export const clearCache = () => cache.clear();
 export const phot = (d, ap, only) => memo(`${G.s.seed}|${d.id}|${d.v.length}|${ap}|${only ? [...only].join() : ''}`, () => { const n = only ? [...only].reduce((s, i) => s + d.v[i].n, 0) : nFrames(d); return photometry(d, get(d.tgt), rigOf(d.rig), envOf(d.rig, G.s.sites), ap, Math.max(1, Math.ceil(n / 3000)), only); });
@@ -22,7 +24,7 @@ export function series(tgt, prog, b, o = {}) { const t = get(tgt), L = []; for (
 /* thin out very long series by averaging neighbours, never across a gap */
 export function rebin(L, max = 900) { if (L.length <= max) return L; const st = Math.ceil(L.length / max), O = []; for (let i = 0; i < L.length; i += st) { const g = L.slice(i, i + st).filter(q => q.t - L[i].t < 0.03); const w = g.map(q => 1 / q.em ** 2), W = w.reduce((a, c) => a + c, 0); O.push({ ...g[0], t: mean(g.map(q => q.t)), m: g.reduce((s, q, j) => s + q.m * w[j], 0) / W, em: 1 / Math.sqrt(W) }); } return O; }
 export function search(L, f0, f1) { const q = rebin(L), t = q.map(p => p.t), y = q.map(p => p.m), w = q.map(p => 1 / (p.em ** 2 + 1e-6)), span = Math.max(0.2, t[t.length - 1] - t[0]), n = clamp(Math.round((f1 - f0) * span * 6), 1500, 14000); const g = A.periodogram(t, y, w, f0, f1, n); return { ...g, t, y, w, span, fap: q.length }; }
-export const refine = (S, f, H = 4) => A.refine(S.t, S.y, S.w, f, H, 0.8 / S.span);
+export const refine = (S, f, H = 4) => A.refine(S.t, S.y, S.w, f, H, Math.min(0.8 / S.span, 0.3 * f));
 export function peaks(g, n = 6) { const P = []; for (let i = 1; i < g.p.length - 1; i++) if (g.p[i] > g.p[i - 1] && g.p[i] >= g.p[i + 1]) P.push([g.f[i], g.p[i]]); P.sort((a, b) => b[1] - a[1]); const O = []; for (const p of P) { if (O.every(q => Math.abs(q[0] - p[0]) > 1.5 / g.span)) O.push(p); if (O.length >= n) break; } return O; }
 /* how completely the phase curve is covered, 0..1 */
 export const phaseCover = (t, P) => { const b = new Uint8Array(20); for (const x of t) b[Math.floor(mod(x / P, 1) * 20)] = 1; return b.reduce((a, c) => a + c, 0) / 20; };
