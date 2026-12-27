@@ -10,7 +10,8 @@ You start as a junior group leader with six years to earn tenure. Pick a place o
 
 - 444 known transiting planets, the naked-eye stars and those a little fainter, galaxies, clusters and asteroids from real catalogues, at their real positions for the date and place
 - Planet candidates, variable stars, supernovae, clusters and minor planets that nobody has seen before, new in every campaign
-- 16 kinds of observation, from transits and asteroid rotation to black-hole masses, rotation curves, atmospheres and deep fields, each with its own analysis
+- A sky map to point a telescope anywhere, before or during the night. Stars in your frames that vary, unknown transiting planets and supernovae in nearby galaxies are waiting there, on no list
+- 17 kinds of observation, from transits and asteroid rotation to black-hole masses, rotation curves, atmospheres and deep fields, each with its own analysis
 - Telescopes from an 80 mm refractor to a 1 m reflector, smart telescopes, CMOS and CCD cameras, filters, spectrographs, domes and a second station
 - Time on 1 m to 39 m telescopes on the ground and on three space telescopes modelled on Hubble, Webb and Roman
 - A darkroom for the pretty pictures

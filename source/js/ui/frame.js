@@ -1,14 +1,15 @@
 // Simulated detector frames: what the camera shows while it is working.
 import { RNG, hash, clamp, mix } from '../core/util.js';
-import { field, paint, splat, grey, zscale, starRGB } from '../sim/images.js';
+import { splat, grey, zscale, starRGB } from '../sim/images.js';
+import { fieldStars, sources, frameLimit } from '../sim/wild.js';
 import { where } from '../sim/catalog.js';
 import { BAND, zeroRate, magIn } from '../sim/optics.js';
 import { signal } from '../sim/observe.js';
 const cache = new Map();
 /* noiseless count rates per display pixel; W x H covers the field of view (or a crop of it) */
 export function scene(t, rig, b, fw, W = 360, H = 240, jd = 0, zoom = 1) {
-  const k = [t.id, rig.name, b, W, zoom, Math.round(fw * 5), t.orb ? Math.floor(jd * 24) : 0].join('|'); let s = cache.get(k); if (s) return s; const wd = clamp((rig.fov?.[0] || 0.1) / zoom, 0.004, 6), as = wd * 3600 / W, hd = wd * H / W, p = where(t, jd), z = zeroRate(rig, b), A = new Float32Array(W * H), B = BAND[b], ext = ['gal', 'cl', 'nc', 'dso'].includes(t.kind);
-  const st = field(p.ra, p.dec, wd, hd, wd > 1.2 ? 15.5 : wd > 0.4 ? 17.5 : 20, hash(t.id + 'f')); if (ext) { const q = paint(t, W, H, as), L = q.L, ch = B.l < 480 ? 'B' : B.l < 600 ? 'G' : 'R'; for (let i = 0; i < A.length; i++) { const line = (b === 'Ha' ? L.Ha[i] : b === 'O3' ? L.O3[i] : b === 'S2' ? L.S2[i] : b === 'HO' ? L.Ha[i] + L.O3[i] : 0) * 11, c = L[ch][i] + (B.line ? 0 : (ch === 'R' ? L.Ha[i] + L.S2[i] : L.O3[i]) * 0.55); A[i] = (c + line) * z; } st.push(...q.stars); }
+  const k = [t.id, rig.name, b, W, zoom, Math.round(fw * 5), t.orb ? Math.floor(jd * 24) : t.kind === 'gal' || t.free ? Math.floor(jd / 2) : 0].join('|'); let s = cache.get(k); if (s) return s; const wd = clamp((rig.fov?.[0] || 0.1) / zoom, 0.004, 6), as = wd * 3600 / W, hd = wd * H / W, p = where(t, jd), z = zeroRate(rig, b), A = new Float32Array(W * H), B = BAND[b], ext = ['gal', 'cl', 'nc', 'dso', 'fld'].includes(t.kind);
+  const st = fieldStars(t, p.ra, p.dec, wd, hd, frameLimit(wd), jd); if (ext && (t.kind !== 'fld' || t.free)) { const q = sources(t, W, H, as), L = q.L, ch = B.l < 480 ? 'B' : B.l < 600 ? 'G' : 'R'; for (let i = 0; i < A.length; i++) { const line = (b === 'Ha' ? L.Ha[i] : b === 'O3' ? L.O3[i] : b === 'S2' ? L.S2[i] : b === 'HO' ? L.Ha[i] + L.O3[i] : 0) * 11, c = L[ch][i] + (B.line ? 0 : (ch === 'R' ? L.Ha[i] + L.S2[i] : L.O3[i]) * 0.55); A[i] = (c + line) * z; } st.push(...q.stars); }
   splat(A, W, H, st, as, Math.max(1.5, fw / as), (m, bv) => z * Math.pow(10, -0.4 * magIn(m, bv, b)), { cut: z * 1e-9, spikes: rig.obs > 0 && rig.kind !== 'sct' && rig.kind !== 'rasa' ? z * 2e-5 : 0 }); s = { A, W, H, as, z, wd, hd, st, tgt: ext ? null : p.V, fw, jd }; cache.set(k, s); if (cache.size > 24) cache.delete(cache.keys().next().value); return s;
 }
 /* draw one exposure (or a stack of n) with sky, detector and photon noise */

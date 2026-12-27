@@ -11,6 +11,7 @@ import { result, claimed } from './science.js';
 import { orbitFit, zSpectrum, arcOf, sedFlux } from './survey.js';
 import { ephem, magHG } from '../core/astro.js';
 import { G } from './state.js';
+import { autoField } from './blind.js';
 export const notes = tgt => (G.s.meas[tgt] ??= {});
 const D = ds => { for (const d of ds) d.new = false; };
 /* which comparison stars look constant: scatter of each star against the other three */
@@ -64,6 +65,7 @@ export const concludeH0 = (q, by) => result({ tgt: 'sn:0', prog: 'H0', vals: { H
 /* ---------- the pipeline that staff runs ---------- */
 export function auto(tgt, prog, sk = 0.8, by = 1) {
   const t = get(tgt), r = RNG(hash(tgt + prog + G.s.jd)), slip = r.u() > 0.55 + 0.45 * sk; if (!t) return null; const comp = p => slip ? [1, 1, 1, 1] : goodComps(p);
+  if (prog === 'field') { const L = R.sets(tgt, 'field').sort((a, b) => b.v.length - a.v.length); return L.length ? autoField(L[0], sk) : null; }
   if (prog === 'transit') { const E = R.events(tgt); let last = null; for (const ev of E) { const p = R.phot(ev.d, 1.4, ev.vi), o = { ap: 1.4, use: comp(p), cloud: 0.6, clip: 4, T: { X: 1, t: 0, flip: rigOf(ev.rig).flip ? 1 : 0 } }; const F = R.fitEvent(ev, o); if (F.f.err || F.f.cov.in < 6) continue; recordTransit(ev, F, o); last = [ev, o]; } if (!last) return { msg: 'No usable event' }; if (t.kind === 'toi') { let best = null; for (const e of notes(tgt).tr) if (!best || e.sig > best.sig) best = e; const ev = E.find(x => x.key === best.key); if (ev) apTest(ev, { ...last[1] }); } const ee = evidence(tgt), bad = k => ee.some(x => x.k === k && x.v === 'against'); const cls = bad('none') ? 'none' : bad('apt') ? 'neb' : bad('odd') || bad('col') || bad('rv') ? 'eb' : 'planet'; return concludeTransit(tgt, cls, by); }
   if (prog === 'rv') { const f = rvFit(tgt, 3); if (f.err) return { msg: f.err }; return recordRV(tgt, f, by); }
   if (prog === 'atmos') { let best = null; const all = t.kind === 'exo' ? ['H2O', 'CO2', 'Na'] : ['H2O', 'CO2', 'CH4', 'O3']; const q = atmFit(tgt, all, true); if (!q?.f) return null; const keep = q.f.a.filter(a => a.v / a.e > 3).map(a => a.m); best = atmFit(tgt, keep, true); return concludeAtm(tgt, best, true, by); }

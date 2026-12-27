@@ -9,6 +9,7 @@ import { simulate, commit, runFac, slotKey, PROG } from './observing.js';
 import * as C from './career.js';
 import * as P from './science.js';
 import { facBy } from '../sim/facilities.js';
+import { announce } from './blind.js';
 import { agePopulation, followUp, arcOf } from './survey.js';
 export const tonight = si => nightOf(G.s.jd + 0.01, G.s.sites[si].site.lon);
 /* a finished desk job */
@@ -29,7 +30,7 @@ export function day(pre) {
   P.citeDay(1); agePopulation(S.jd);
   const d = toDate(S.jd); if (d.getUTCDate() === 1) monthly(r); if (d.getUTCMonth() === 0 && d.getUTCDate() === 2) pay(S.base, 'Annual budget of the university');
   for (const p of [...S.people]) { p.mor = clamp(p.mor + (0.72 - p.mor) * 0.005 - ((p.q?.length || 0) > 3 ? 0.0012 : 0)); for (const k of ['obs', 'ana', 'wri']) p[k] = Math.min(0.98, p[k] + (p.role === 'phd' ? 0.00022 : 0.00006)); if (p.role === 'pi') continue; if (S.jd > p.until) { const good = p.role === 'phd'; if (good) S.fame.out += 0.3; C.leave(p, [good ? `Dr. ${p.name}` : `${p.name} moves on`, good ? `${p.name} has defended the thesis with distinction and leaves for a position abroad. There was cake.` : `The contract of ${p.name} has ended. The office is empty and somebody has taken the good chair.`]); } else if (p.mor < 0.15 && r.chance(0.012)) C.leave(p, [`${p.name} quits`, `${p.name} has resigned. “I would like to see my family, and sunlight.”`]); }
-  if (r.chance(0.022)) C.event(); alerts(); C.careerDay(); C.questDay(); if (S.over) stop = 'over';
+  announce(); if (r.chance(0.022)) C.event(); alerts(); C.careerDay(); C.questDay(); if (S.over) stop = 'over';
   if (S.mail.length && S.mail[0].id !== n0) { const N = S.mail.filter(m => m.id > n0); if (N.some(m => m.act || m.tab || m.good || m.bad)) stop ??= 'mail'; }
   return { log, stop };
 }

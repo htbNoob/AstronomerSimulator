@@ -57,3 +57,7 @@ canvas.pl { display: block; width: 100%; background: var(--plot); border-radius:
 #fhero .b:not(.go), #fhero .tag { color: var(--ink); }
 #side, #dock { background: color-mix(in srgb, var(--p) 99.4%, transparent); }
 #app:has(#guide.low:not(:empty)) #desk :is(.bench, .wrap) { padding-bottom: 240px; }
+.sky { display: grid; grid-template-columns: minmax(0, 1fr) 340px; } .skl { padding: 22px 6px 14px 22px; } #skm { width: 100%; aspect-ratio: 1; max-width: 72vh; display: block; margin: 0 auto; color: var(--mut); touch-action: manipulation; } #skh { margin: 8px 0 0; text-align: center; } .skr { padding: 22px 20px; overflow-y: auto; max-height: min(86vh, 760px); }
+@media (max-width: 760px) { .sky { grid-template-columns: 1fr; } .skl { padding: 40px 12px 4px; } #skm { max-width: 52vh; } .skr { max-height: none; padding: 12px 16px 20px; } #skh { display: none; } }
+.fpair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } @media (max-width: 760px) { .fpair { grid-template-columns: 1fr; } }
+@media (max-height: 800px) and (min-width: 761px) { #skf { width: 72% !important; } .skr { padding-block: 16px; } }

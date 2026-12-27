@@ -3,7 +3,7 @@
 
 Usage: python3 tools/build-data.py RAW_DIR
 RAW_DIR must hold: hyg.csv (HYG 4.1), ngc.csv and ngcadd.csv (OpenNGC), oec.xml (Open Exoplanet
-Catalogue, systems.xml), ssm.ini (Stellarium ssystem_minor.ini,
+Catalogue, systems.xml), conlines.json (d3-celestial), ssm.ini (Stellarium ssystem_minor.ini,
 orbital elements of the Minor Planet Center), and earthimg/ with earth-night.jpg,
 earth-topology.png, earth-blue-marble.jpg (NASA imagery as shipped with three-globe).
 """
@@ -23,6 +23,9 @@ buf = np.zeros(len(rows), dtype=[('ra', '<u2'), ('dec', '<i2'), ('m', 'u1'), ('c
 for i, r in enumerate(rows):
     buf[i] = (int(float(r['ra']) / 24 * 65535.99), int(round(float(r['dec']) / 90 * 32767)), int(round(min(255, max(0, (float(r['mag']) + 2) * 25)))), int(max(-20, min(120, round(num(r['ci'], .6) * 50)))))
 buf.tofile(wr('stars.bin'))
+# constellation figures as lists of [ra, dec, ra, dec, ...] in tenths of a degree
+con = json.load(open(rd('conlines.json')))
+dump('constellations.json', [[f['id'], [[round(v * 10) for a, b in seg for v in (a % 360, b)] for seg in f['geometry']['coordinates']]] for f in con['features']])
 
 # bright comparison star pool with spectral types: 7 < V < 11.5, for the deep fields the game makes its own stars
 
