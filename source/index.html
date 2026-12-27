@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dark Time</title>
+<meta name="claude:search" content="A 3D strategy and simulation game about life as an astronomer. You choose a site on a globe with real light pollution, build a telescope from parts, plan nights around weather and the Moon, watch light curves fill, fit transits and periods, argue with referees, win grants and book time on 8-metre, 39-metre and space telescopes. Twilight colours by day, red light by night. Also: observatory tycoon, telescope simulator, exoplanet and asteroid hunting game, science career sim.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" class="boot">
+  <div id="stage"><canvas id="gl" aria-label="Observatory in 3D"></canvas><div id="pins"></div></div>
+  <header id="bar">
+    <button class="brand" data-a="tab" data-v="site" aria-label="Dark Time, back to the observatory"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M4 23a12 12 0 0 1 24 0z" fill="currentColor"/><path d="M14.4 11.2 20.8 2l3.4 2.4-5.6 9.4z" fill="#ff8a73"/><path d="M2.5 25.2h27" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><b>Dark Time</b></button>
+    <nav id="tabs" aria-label="Sections"></nav>
+    <div id="stats"></div>
+  </header>
+  <aside id="side" aria-label="Details"></aside>
+  <main id="desk"></main>
+  <div id="dock"></div>
+  <section id="night" aria-label="Observing console"></section>
+  <div id="guide"></div>
+  <div id="toasts" role="status"></div>
+  <div id="title"></div>
+  <div id="modal"></div>
+</div>
+<script src="js/main.js"></script>
+</body>
+</html>
